@@ -1,0 +1,11 @@
+{
+  "name": "आशा वाणी",
+  "short_name": "आशा वाणी",
+  "description": "बोलकर विज़िट दर्ज करें",
+  "lang": "hi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f3e8",
+  "theme_color": "#0e6b5c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
