@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+data/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.local
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
+.claude/
+# private planning notes, not part of the app
+/round1-submissions.md
+/india-runs-on-voice-brief.md

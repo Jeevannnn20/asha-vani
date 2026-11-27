@@ -1,0 +1,25 @@
+# Start the whole app with one command:
+#
+#   docker compose up --build
+#
+# then open http://localhost:3000 in Chrome.
+#
+# No keys are needed. With no keys the app uses the browser's own Hindi speech
+# recognition and voice. To switch on Sarvam's Indic speech engines, put
+# SARVAM_API_KEY in a .env file next to this one (see .env.example).
+
+services:
+  asha-vani:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_STT_MODE: ${SARVAM_STT_MODE:-verbatim}
+      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-priya}
+    volumes:
+      - asha-vani-data:/data
+    restart: unless-stopped
+
+volumes:
+  asha-vani-data:
