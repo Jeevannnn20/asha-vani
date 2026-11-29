@@ -1,0 +1,95 @@
+name: Docker start
+
+# Proves the README's claim on a clean machine: one command starts the app,
+# with no keys, and the visit data paths work.
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  docker:
+    name: docker compose up, no keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the app with one command
+        run: docker compose up --build --detach
+
+      - name: Wait for the main screen
+        run: |
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent --output /dev/null http://localhost:3000/; then
+              echo "Main screen is up (attempt $attempt)."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "The app did not start in time."
+          exit 1
+
+      - name: Main screen and seeded village load with no keys
+        run: |
+          set -euo pipefail
+          curl --fail --silent --output home.html http://localhost:3000/
+          grep --quiet "आशा वाणी" home.html
+          curl --fail --silent --output /dev/null http://localhost:3000/visit
+          curl --fail --silent --output status.json http://localhost:3000/api/status
+          jq --exit-status '.sarvam == false' status.json
+          curl --fail --silent --output women.json http://localhost:3000/api/beneficiaries
+          jq --exit-status '.beneficiaries | length == 8' women.json
+
+      - name: A feature that needs a key says so
+        run: |
+          set -euo pipefail
+          code=$(curl --silent --output tts.json --write-out '%{http_code}' -X POST http://localhost:3000/api/tts -H 'content-type: application/json' -d '{"text":"नमस्ते"}')
+          cat tts.json
+          test "$code" = "503"
+          jq --exit-status '.error == "key_not_set"' tts.json
+
+      - name: A confirmed visit is saved once and reaches the ANM page
+        run: |
+          set -euo pipefail
+          visit='{"id":"ci-visit-1","beneficiaryId":"b-rekha-kumari","confirmed":true,"transcript":"रेखा कुमारी आठवां महीना बीपी 150 बाय 100 वजन 60 किलो पैर में सूजन है","fields":{"months":8,"bpSys":150,"bpDia":100,"weightKg":60,"hb":null,"iron":true,"tdDose":null,"danger":{"swelling":true},"nextVisitDays":null}}'
+          post() { curl --silent --output /dev/null --write-out '%{http_code}' -X POST http://localhost:3000/api/visits -H 'content-type: application/json' -d "$1"; }
+          test "$(post "$visit")" = "201"
+          # the same visit sent again is not saved twice
+          test "$(post "$visit")" = "200"
+          curl --fail --silent --output visits.json http://localhost:3000/api/visits
+          jq --exit-status '[.visits[] | select(.id == "ci-visit-1")] | length == 1' visits.json
+          # high BP with swelling puts her at the top of the ANM's list
+          curl --fail --silent --output anm.json http://localhost:3000/api/anm
+          jq --exit-status '.referToday[0].id == "ci-visit-1"' anm.json
+          # an impossible reading is refused
+          bad=$(echo "$visit" | jq --compact-output '.id = "ci-visit-2" | .fields.bpSys = 300')
+          test "$(post "$bad")" = "422"
+
+      - name: Visits survive a restart
+        run: |
+          set -euo pipefail
+          docker compose restart
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --output /dev/null http://localhost:3000/; then break; fi
+            sleep 2
+          done
+          curl --fail --silent --output visits.json http://localhost:3000/api/visits
+          jq --exit-status '[.visits[] | select(.id == "ci-visit-1")] | length == 1' visits.json
+
+      - name: Container logs
+        if: always()
+        run: docker compose logs --tail 80
+
+  tests:
+    name: parser and rules tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test

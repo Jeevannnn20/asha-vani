@@ -4,6 +4,10 @@
 
 Built for the *India Runs on Voice* hackathon (Scaler × Wispr Flow), theme: **Healthcare access**.
 
+[![Docker start](https://github.com/Jeevannnn20/asha-vani/actions/workflows/docker-start.yml/badge.svg)](https://github.com/Jeevannnn20/asha-vani/actions/workflows/docker-start.yml)
+
+Every push is checked on a clean machine: the app is started with `docker compose up` and no keys, and the main screen, the demo village and a saved visit are tested.
+
 After every home visit to a pregnant woman, an ASHA writes the visit in a paper register and then types it again into a form-heavy app, often late at night from memory. Readings get lost, and danger signs such as high blood pressure with swollen feet reach the nurse days late.
 
 With Asha Vani she taps one button at the doorstep and says what she would tell her supervisor:
