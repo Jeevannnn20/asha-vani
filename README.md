@@ -4,6 +4,8 @@
 
 Built for the *India Runs on Voice* hackathon (Scaler × Wispr Flow), theme: **Healthcare access**.
 
+**Try it now:** https://asha-vani-beta.vercel.app (open in Chrome and allow the microphone). The public demo runs with no keys, and visits saved there reset from time to time.
+
 [![Docker start](https://github.com/Jeevannnn20/asha-vani/actions/workflows/docker-start.yml/badge.svg)](https://github.com/Jeevannnn20/asha-vani/actions/workflows/docker-start.yml)
 
 Every push is checked on a clean machine: the app is started with `docker compose up` and no keys, and the main screen, the demo village and a saved visit are tested.
@@ -113,5 +115,6 @@ npm test
 - One ASHA and one village, with no login.
 - Only confirmed visits wait offline. A visit cannot yet be recorded with no network at all, because recognition itself needs a connection.
 - The browser's own speech recognition sends audio to the browser vendor's servers. Sarvam is the engine meant for real use.
+- The public demo link runs on a serverless host with no permanent disk, so its data is temporary. The Docker setup keeps visits on a volume.
 
 Every person in the demo data is made up.
