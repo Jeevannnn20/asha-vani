@@ -268,3 +268,53 @@ describe("confirming the read-back", () => {
     expect(hasContent(ex)).toBe(false);
   });
 });
+
+// These are word-for-word what Sarvam Saaras returned for recorded Hindi
+// speech, in each of its output modes. The parser has to cope with all three.
+describe("real transcripts from Sarvam", () => {
+  it.each([
+    ["verbatim", "सुनीता देवी रामपुर सातवाँ महीना बीपी एक सौ चालीस बाय पिचानवे वज़न बावन किलो पैर में सूजन है आयरन की गोली रोज़ ले रही है"],
+    ["transcribe", "सुनीता देवी, रामपुर, 7वाँ महीना, बीपी 140/95, वज़न 52 किलो, पैर में सूजन है, आयरन की गोली रोज़ ले रही है।"],
+    ["codemix", "सुनीता देवी, रामपुर, सातवाँ महीना, BP 140/95, वज़न 52 kg, पैर में सूजन है, iron की गोली रोज़ ले रही है।"],
+  ])("a full visit, %s mode", (_mode, transcript) => {
+    const ex = parseUtterance(transcript);
+    expect(ex.fields).toMatchObject({ months: 7, bpSys: 140, bpDia: 95, weightKg: 52, iron: true });
+    expect(ex.danger).toEqual({ swelling: true });
+    expect(ex.invalid).toEqual({});
+  });
+
+  it.each([
+    ["verbatim", "गीता देवी छठा महीना बीपी एक सौ अठारह बाय छिहत्तर वज़न पचपन किलो हीमोग्लोबिन साढ़े नौ आयरन की गोली खत्म हो गई कोई तकलीफ नहीं है।"],
+    ["transcribe", "गीता देवी, छठा महीना, बीपी 118/76, वज़न 55 किलो, हीमोग्लोबिन 9.5, आयरन की गोली खत्म हो गई, कोई तकलीफ नहीं है।"],
+    ["codemix", "गीता देवी, छठा महीना, BP 118/76, वज़न 55 kg, हीमोग्लोबिन 9.5, iron की गोली खत्म हो गई, कोई तकलीफ नहीं है।"],
+  ])("haemoglobin, stopped iron and no complaints, %s mode", (_mode, transcript) => {
+    const ex = parseUtterance(transcript);
+    expect(ex.fields).toMatchObject({ months: 6, bpSys: 118, bpDia: 76, weightKg: 55, hb: 9.5, iron: false });
+    expect(ex.noDangerSaid).toBe(true);
+    expect(ex.danger).toEqual({});
+  });
+
+  it("a weight the recogniser misheard (साठ heard as सात) is flagged, not saved", () => {
+    const ex = parseUtterance("रेखा कुमारी आठवां महीना बीपी एक सौ पचास बाय सौ वज़न सात किलो पैर में सूजन है आयरन की गोली ले रही है।");
+    expect(ex.fields).toMatchObject({ months: 8, bpSys: 150, bpDia: 100, iron: true });
+    expect(ex.fields.weightKg).toBeUndefined();
+    expect(ex.invalid.weight).toBe("वज़न सात किलो");
+  });
+
+  it("a spoken correction and short answers", () => {
+    expect(parseUtterance("वज़न बावन नहीं, चौवन।").fields.weightKg).toBe(54);
+    expect(parseUtterance("हाँ, सही है।").intent).toBe("affirm");
+    expect(parseUtterance("52।", { expect: "weight" }).fields.weightKg).toBe(52);
+    expect(parseUtterance("120/82।", { expect: "bp" }).fields).toMatchObject({ bpSys: 120, bpDia: 82 });
+    expect(parseUtterance("नहीं ले रही।", { expect: "iron" }).fields.iron).toBe(false);
+  });
+});
+
+describe("regional and Bhojpuri number words", () => {
+  it.each([
+    ["पिचानवे", 95], ["पिचासी", 85], ["पिचहत्तर", 75], ["तिरेपन", 53], ["छाछठ", 66],
+    ["उनचालीस", 39], ["दू", 2], ["छव", 6], ["एक सै बीस", 120],
+  ])("%s = %d", (word, value) => {
+    expect(tokenize(word).toks).toMatchObject([{ kind: "num", value }]);
+  });
+});
