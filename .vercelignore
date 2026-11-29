@@ -1,0 +1,14 @@
+# Files the Vercel CLI must never upload. Keys stay on the machine they were
+# typed on: the public demo link runs with no keys.
+.env
+.env.*
+!.env.example
+
+# local data, tooling and private notes
+data
+.claude
+.vercel
+node_modules
+.next
+round1-submissions.md
+india-runs-on-voice-brief.md
