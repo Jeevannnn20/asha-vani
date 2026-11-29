@@ -77,6 +77,11 @@ export default function Home() {
           <T hi={`${waiting} विज़िट फोन में रखी है। नेटवर्क आने पर अपने आप चली जाएगी।`} en={`${waiting} visit(s) kept on this phone. They will be sent when the network is back.`} />
         </p>
       )}
+      {status?.temporaryStorage && (
+        <p className="mb-3 rounded-xl border border-line bg-card px-3 py-2 text-sm text-muted">
+          <T hi="यह डेमो है: यहाँ दर्ज विज़िट कुछ देर बाद अपने आप मिट जाती हैं।" en="Public demo: visits saved here reset from time to time. Run it with Docker to keep them." />
+        </p>
+      )}
       {offline && (
         <p className="mb-3 rounded-xl border border-line bg-card px-3 py-2 text-sm text-muted">
           <T hi="नेटवर्क नहीं मिल रहा।" en="Cannot reach the server right now." />

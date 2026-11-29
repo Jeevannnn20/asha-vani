@@ -5,6 +5,8 @@ import type { TtsProvider } from "./voice/tts";
 
 export interface AppStatus {
   sarvam: boolean;
+  /** The server has no permanent disk, so saved visits reset from time to time. */
+  temporaryStorage: boolean;
   asha: { nameHi: string; nameEn: string; villageHi: string; villageEn: string; blockHi: string; blockEn: string };
   today: string;
 }

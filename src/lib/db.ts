@@ -3,6 +3,7 @@
  * needs no native build step. The file is created and seeded on first use.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { addDays, daysBetween, monthOfPregnancy, todayIST } from "./dates";
@@ -48,14 +49,39 @@ CREATE TABLE IF NOT EXISTS visits (
 CREATE INDEX IF NOT EXISTS visits_by_beneficiary ON visits (beneficiary_id, visit_date);
 `;
 
-const holder = globalThis as unknown as { __ashaVaniDb?: DatabaseSync };
+const holder = globalThis as unknown as { __ashaVaniDb?: DatabaseSync; __ashaVaniTemporary?: boolean };
+
+/**
+ * Where the database file lives. Normally `DATA_DIR`, or `./data`. Serverless
+ * hosts have a read-only disk, so there the system temp folder is used: the
+ * app still works, but the data only lasts as long as that server instance.
+ */
+function dataDir(): string {
+  const preferred = process.env.DATA_DIR || path.join(process.cwd(), "data");
+  try {
+    fs.mkdirSync(preferred, { recursive: true });
+    fs.accessSync(preferred, fs.constants.W_OK);
+    holder.__ashaVaniTemporary = false;
+    return preferred;
+  } catch {
+    const temporary = path.join(os.tmpdir(), "asha-vani");
+    fs.mkdirSync(temporary, { recursive: true });
+    holder.__ashaVaniTemporary = true;
+    return temporary;
+  }
+}
+
+/** True when visits are kept in temporary storage and will reset, as on the public demo link. */
+export function storageIsTemporary(): boolean {
+  db();
+  return holder.__ashaVaniTemporary === true;
+}
 
 export function db(): DatabaseSync {
   if (holder.__ashaVaniDb) return holder.__ashaVaniDb;
   // loaded this way so the bundler leaves the built-in module alone
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
-  const dir = process.env.DATA_DIR || path.join(process.cwd(), "data");
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = dataDir();
   const database = new DatabaseSync(path.join(dir, "asha-vani.db"));
   database.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   database.exec(SCHEMA);
